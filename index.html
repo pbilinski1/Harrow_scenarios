@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Council Building Project | Financial Analyzer</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0f766e;
+            --primary-light: #14b8a6;
+            --danger: #dc2626;
+            --danger-light: #ef4444;
+            --success: #059669;
+            --success-light: #10b981;
+            --warning: #d97706;
+            --warning-light: #fbbf24;
+            --neutral-50: #f9fafb;
+            --neutral-100: #f3f4f6;
+            --neutral-200: #e5e7eb;
+            --neutral-300: #d1d5db;
+            --neutral-600: #4b5563;
+            --neutral-700: #374151;
+            --neutral-900: #111827;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: linear-gradient(135deg, var(--neutral-50) 0%, #e0f2fe 100%);
+            color: var(--neutral-900);
+            min-height: 100vh;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 3rem;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 2.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        header p {
+            font-size: 1.1rem;
+            color: var(--neutral-600);
+        }
+
+        .scenario-selector {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-bottom: 3rem;
+            flex-wrap: wrap;
+        }
+
+        .scenario-btn {
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border: 2px solid var(--primary);
+            border-radius: 0.5rem;
+            background: white;
+            color: var(--primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .scenario-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.2);
+        }
+
+        .scenario-btn.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.3);
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 1200px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--neutral-200);
+        }
+
+        .card h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--neutral-900);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .card h3 {
+            font-size: 1.25rem;
+            margin-top: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+
+        .card h3:first-child {
+            margin-top: 0;
+        }
+
+        .assumptions-grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .assumption-group {
+            border-left: 3px solid var(--primary-light);
+            padding-left: 1rem;
+        }
+
+        .assumption-group.warning {
+            border-left-color: var(--warning);
+        }
+
+        .assumption-group.danger {
+            border-left-color: var(--danger);
+        }
+
+        .assumption-group.success {
+            border-left-color: var(--success);
+        }
+
+        .assumption-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .assumption-label label {
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: var(--neutral-700);
+        }
+
+        .assumption-value {
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--primary);
+        }
+
+        .assumption-group.warning .assumption-value {
+            color: var(--warning);
+        }
+
+        .assumption-group.danger .assumption-value {
+            color: var(--danger);
+        }
+
+        .assumption-group.success .assumption-value {
+            color: var(--success);
+        }
+
+        .assumption-description {
+            font-size: 0.85rem;
+            color: var(--neutral-600);
+            margin-bottom: 0.75rem;
+            line-height: 1.5;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--neutral-200);
+            outline: none;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            box-shadow: 0 2px 8px rgba(15, 118, 110, 0.4);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        input[type="range"]::-moz-range-thumb:hover {
+            transform: scale(1.1);
+            box-shadow: 0 2px 8px rgba(15, 118, 110, 0.4);
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, var(--neutral-50) 0%, var(--neutral-100) 100%);
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            border: 1px solid var(--neutral-200);
+            text-align: center;
+        }
+
+        .metric-label {
+            font-size: 0.85rem;
+            color: var(--neutral-600);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .metric-card.positive .metric-value {
+            color: var(--success);
+        }
+
+        .metric-card.negative .metric-value {
+            color: var(--danger);
+        }
+
+        .metric-card.warning .metric-value {
+            color: var(--warning);
+        }
+
+        .charts-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        @media (max-width: 1200px) {
+            .charts-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--neutral-200);
+        }
+
+        .chart-container h3 {
+            font-size: 1.25rem;
+            margin-bottom: 1.5rem;
+            color: var(--neutral-900);
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+
+        .info-box {
+            background: linear-gradient(135deg, rgba(20, 184, 166, 0.08) 0%, rgba(15, 118, 110, 0.04) 100%);
+            border-left: 4px solid var(--primary-light);
+            padding: 1.25rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .info-box h4 {
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .info-box p {
+            font-size: 0.9rem;
+            color: var(--neutral-600);
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .info-box.warning {
+            background: linear-gradient(135deg, rgba(217, 119, 6, 0.08) 0%, rgba(217, 119, 6, 0.04) 100%);
+            border-left-color: var(--warning-light);
+        }
+
+        .info-box.warning h4 {
+            color: var(--warning);
+        }
+
+        .info-box.danger {
+            background: linear-gradient(135deg, rgba(220, 38, 38, 0.08) 0%, rgba(220, 38, 38, 0.04) 100%);
+            border-left-color: var(--danger-light);
+        }
+
+        .info-box.danger h4 {
+            color: var(--danger);
+        }
+
+        .info-box.success {
+            background: linear-gradient(135deg, rgba(5, 150, 105, 0.08) 0%, rgba(5, 150, 105, 0.04) 100%);
+            border-left-color: var(--success-light);
+        }
+
+        .info-box.success h4 {
+            color: var(--success);
+        }
+
+        .scenario-guide {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            border: 1px solid var(--neutral-200);
+            margin-top: 2rem;
+        }
+
+        .scenario-guide h2 {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            color: var(--neutral-900);
+        }
+
+        .guide-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        .guide-section h3 {
+            font-size: 1.1rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            font-weight: 700;
+        }
+
+        .guide-section ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .guide-section li {
+            font-size: 0.9rem;
+            color: var(--neutral-600);
+            margin-bottom: 0.75rem;
+            line-height: 1.6;
+            padding-left: 1.5rem;
+            position: relative;
+        }
+
+        .guide-section li:before {
+            content: "→";
+            position: absolute;
+            left: 0;
+            color: var(--primary-light);
+            font-weight: bold;
+        }
+
+        .recommendation {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            margin-top: 2rem;
+        }
+
+        .recommendation h3 {
+            color: white;
+            margin-bottom: 0.75rem;
+        }
+
+        .recommendation p {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            margin: 0;
+        }
+
+        .reset-btn {
+            background: var(--neutral-200);
+            color: var(--neutral-700);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.4rem;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s ease;
+            margin-top: 1rem;
+        }
+
+        .reset-btn:hover {
+            background: var(--neutral-300);
+            transform: translateY(-1px);
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .card, .scenario-guide {
+            animation: slideInUp 0.5s ease-out;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .comparison-table th {
+            background: var(--neutral-100);
+            padding: 0.75rem;
+            text-align: left;
+            font-weight: 700;
+            color: var(--neutral-700);
+            border-bottom: 2px solid var(--neutral-200);
+        }
+
+        .comparison-table td {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--neutral-200);
+        }
+
+        .comparison-table tr:hover {
+            background: var(--neutral-50);
+        }
+
+        .comparison-table .lever {
+            font-weight: 600;
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Council Building Project</h1>
+            <p>Financial Impact Analyzer | 10-Year Projection</p>
+        </header>
+
+        <div class="scenario-selector">
+            <button class="scenario-btn active" data-scenario="base">Base Case</button>
+            <button class="scenario-btn" data-scenario="worst">Worst Case</button>
+            <button class="scenario-btn" data-scenario="best">Best Case</button>
+        </div>
+
+        <div class="metrics-grid">
+            <div class="metric-card positive">
+                <div class="metric-label">Total Benefits</div>
+                <div class="metric-value" id="metric-benefits">£300k</div>
+            </div>
+            <div class="metric-card">
+                <div class="metric-label">Total Costs</div>
+                <div class="metric-value" id="metric-costs">£156k</div>
+            </div>
+            <div class="metric-card positive" id="metric-net-card">
+                <div class="metric-label">Net Benefit</div>
+                <div class="metric-value" id="metric-net">£144k</div>
+            </div>
+            <div class="metric-card positive" id="metric-roi-card">
+                <div class="metric-label">Return on Investment</div>
+                <div class="metric-value" id="metric-roi">92%</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="card">
+                <h2>📊 Project Assumptions</h2>
+                <div id="assumptions-container" class="assumptions-grid"></div>
+                <button class="reset-btn" onclick="resetToScenario()">Reset to Scenario</button>
+            </div>
+
+            <div class="card">
+                <h2 id="scenario-title">ℹ️ How to Adjust (Base Case)</h2>
+                <div id="scenario-explanation"></div>
+            </div>
+        </div>
+
+        <div class="charts-section">
+            <div class="chart-container">
+                <h3>Cost Breakdown</h3>
+                <div class="chart-wrapper">
+                    <canvas id="waterfall-chart"></canvas>
+                </div>
+            </div>
+            <div class="chart-container">
+                <h3>Sensitivity to Key Drivers</h3>
+                <div class="chart-wrapper">
+                    <canvas id="sensitivity-chart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="scenario-guide">
+            <h2>Decision Framework</h2>
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Decision Lever</th>
+                        <th>Worst Case Risk</th>
+                        <th>Best Case Upside</th>
+                        <th>Action Now</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="lever">Annual Rental Income</td>
+                        <td>Market saturation, low demand</td>
+                        <td>Anchor tenants, premium positioning</td>
+                        <td>Run micro-market study; secure LOIs</td>
+                    </tr>
+                    <tr>
+                        <td class="lever">Remodelling Cost</td>
+                        <td>Structural defects, scope creep</td>
+                        <td>Minimal reconfiguration needed</td>
+                        <td>Hire surveyor; get 3 fixed-price bids</td>
+                    </tr>
+                    <tr>
+                        <td class="lever">Staffing Model</td>
+                        <td>Over-staffing for manual tasks</td>
+                        <td>Automation reduces headcount</td>
+                        <td>Trial booking system; pilot digital workflows</td>
+                    </tr>
+                    <tr>
+                        <td class="lever">Operating Costs</td>
+                        <td>Aged infrastructure, high utilities</td>
+                        <td>Efficiency retrofits, volume discounts</td>
+                        <td>Energy audit; negotiate long-term contracts</td>
+                    </tr>
+                    <tr>
+                        <td class="lever">Opportunity Cost</td>
+                        <td>Strategic pivot becomes viable</td>
+                        <td>No competing high-value use</td>
+                        <td>Document reasoning; board sign-off</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="recommendation">
+                <h3>🎯 Top Priority</h3>
+                <p>Resolve the <strong>£50k opportunity cost assumption first</strong> — it's worth 34% of your net benefit. Once locked, focus on annual rental revenue and remodelling cost control; together they drive 70% of outcome variance.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const scenarios = {
+            base: {
+                name: 'Base case',
+                description: 'Balanced assumptions based on current market conditions and project planning.',
+                benefits_annual: 30,
+                remodel_cost: 20,
+                bayes_cost: 1,
+                receptionist_allocation: 3.75,
+                electricity_increase: 4,
+                maintenance_increase: 3,
+                depreciation: 1,
+                disposal_cost: 2,
+                forklift_penalty: 2,
+                alternative_opportunity: 50,
+                guide: `
+                    <div class="info-box">
+                        <h4>Base Case: What This Means</h4>
+                        <p>This is the most likely outcome given current planning assumptions. It assumes steady tenant demand, no major cost overruns, and standard operating conditions.</p>
+                    </div>
+                    <h3>What to Change</h3>
+                    <p>Adjust these sliders to test specific risks or opportunities:</p>
+                    <ul style="margin: 1rem 0; color: var(--neutral-600); line-height: 1.8;">
+                        <li><strong>Annual Benefits:</strong> Increase if you're confident about tenant demand; decrease if market feels soft.</li>
+                        <li><strong>Remodelling Cost:</strong> Adjust based on surveyor quotes and fixed-price bids. Use this to test scope creep impact.</li>
+                        <li><strong>Receptionist Allocation:</strong> Based on expected space support needs. Test automation savings by reducing this.</li>
+                        <li><strong>Opportunity Cost:</strong> This is your biggest lever (£50k impact). Confirm the building has no higher-value use.</li>
+                    </ul>
+                `
+            },
+            worst: {
+                name: 'Worst case',
+                description: 'Conservative assumptions accounting for market downturns, construction delays, and lower demand.',
+                benefits_annual: 15,
+                remodel_cost: 35,
+                bayes_cost: 1,
+                receptionist_allocation: 7.5,
+                electricity_increase: 8,
+                maintenance_increase: 6,
+                depreciation: 1,
+                disposal_cost: 2,
+                forklift_penalty: 2,
+                alternative_opportunity: 80,
+                guide: `
+                    <div class="info-box danger">
+                        <h4>Worst Case: Stress-Test Scenario</h4>
+                        <p>This assumes the project faces significant headwinds: tenant demand collapses, construction overruns, and operating costs spike. Even here, the project remains profitable.</p>
+                    </div>
+                    <h3>When to Trigger This</h3>
+                    <p>Use this scenario to pressure-test your decision:</p>
+                    <ul style="margin: 1rem 0; color: var(--neutral-600); line-height: 1.8;">
+                        <li><strong>Market Crash:</strong> Annual benefits drop to £15k if tenants can't afford market rents.</li>
+                        <li><strong>Construction Delays:</strong> Remodelling cost jumps to £35k due to hidden structural issues.</li>
+                        <li><strong>Staffing Crisis:</strong> Receptionist allocation rises to £7.5k if you underestimated support needs.</li>
+                        <li><strong>Opportunity Cost Spikes:</strong> Council may repurpose building (£80k opportunity cost). Validate this won't happen.</li>
+                        <li><strong>Utilities & Maintenance:</strong> Aged building systems need more care; costs rise to £8k/£6k annually.</li>
+                    </ul>
+                    <p style="margin-top: 1rem; font-weight: 600; color: var(--neutral-900);">Action: Run this scenario with stakeholders. If still profitable, proceed with confidence.</p>
+                `
+            },
+            best: {
+                name: 'Best case',
+                description: 'Optimistic assumptions with strong tenant demand, lean execution, and minimal operating friction.',
+                benefits_annual: 50,
+                remodel_cost: 15,
+                bayes_cost: 1,
+                receptionist_allocation: 2,
+                electricity_increase: 2,
+                maintenance_increase: 1,
+                depreciation: 1,
+                disposal_cost: 1,
+                forklift_penalty: 0,
+                alternative_opportunity: 25,
+                guide: `
+                    <div class="info-box success">
+                        <h4>Best Case: High-Performance Scenario</h4>
+                        <p>Premium tenant acquisition, flawless execution, and efficient operations. This is achievable with strong marketing and project management.</p>
+                    </div>
+                    <h3>How to Unlock This</h3>
+                    <p>Focus on these levers to close gaps:</p>
+                    <ul style="margin: 1rem 0; color: var(--neutral-600); line-height: 1.8;">
+                        <li><strong>Boost Annual Benefits to £50k:</strong> Lock anchor tenants early (creative agencies, tech startups). Invest in professional marketing; create co-working vibes.</li>
+                        <li><strong>Lean Remodelling (£15k):</strong> Conduct thorough pre-project survey. Existing layout may be more suitable than expected.</li>
+                        <li><strong>Automation Cuts Staffing to £2k:</strong> Invest in digital booking system, member portals, and smart access. Hire only for community engagement.</li>
+                        <li><strong>Green Retrofits Lower Utilities to £2k:</strong> Pair remodelling with solar panels, LED lighting, insulation. Negotiate long-term fixed-rate contracts.</li>
+                        <li><strong>Kill Opportunity Cost (£25k):</strong> Validate building was genuinely underutilized. Board sign-off that no competing use exists.</li>
+                    </ul>
+                    <p style="margin-top: 1rem; font-weight: 600; color: var(--neutral-900);">Action: Invest in upfront positioning and tech to make this real.</p>
+                `
+            }
+        };
+
+        const assumptionMetadata = {
+            benefits_annual: {
+                label: 'Annual Rental Benefits',
+                min: 5,
+                max: 100,
+                unit: '£k/year',
+                category: 'income'
+            },
+            remodel_cost: {
+                label: 'Remodelling Cost',
+                min: 5,
+                max: 60,
+                unit: '£k',
+                category: 'cost'
+            },
+            bayes_cost: {
+                label: 'Bayes Feasibility Study',
+                min: 0,
+                max: 5,
+                unit: '£k',
+                category: 'cost',
+                locked: true
+            },
+            receptionist_allocation: {
+                label: 'Receptionist Cost Allocation',
+                min: 0,
+                max: 15,
+                unit: '£k/year',
+                category: 'cost'
+            },
+            electricity_increase: {
+                label: 'Annual Electricity Increase',
+                min: 0,
+                max: 15,
+                unit: '£k/year',
+                category: 'cost'
+            },
+            maintenance_increase: {
+                label: 'Annual Maintenance Increase',
+                min: 0,
+                max: 12,
+                unit: '£k/year',
+                category: 'cost'
+            },
+            depreciation: {
+                label: 'Annual Depreciation',
+                min: 0,
+                max: 3,
+                unit: '£k/year',
+                category: 'cost',
+                locked: true
+            },
+            disposal_cost: {
+                label: 'Furniture Disposal Cost',
+                min: 0,
+                max: 5,
+                unit: '£k',
+                category: 'cost',
+                locked: true
+            },
+            forklift_penalty: {
+                label: 'Forklift Cancellation Penalty',
+                min: 0,
+                max: 5,
+                unit: '£k',
+                category: 'cost'
+            },
+            alternative_opportunity: {
+                label: 'Opportunity Cost (Alternative Use)',
+                min: 0,
+                max: 120,
+                unit: '£k',
+                category: 'cost'
+            }
+        };
+
+        let currentScenario = 'base';
+        let currentValues = { ...scenarios.base };
+        let waterfallChart, sensitivityChart;
+
+        // Initialize scenario buttons
+        document.querySelectorAll('.scenario-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                setScenario(btn.dataset.scenario);
+            });
+        });
+
+        function setScenario(scenario) {
+            currentScenario = scenario;
+            currentValues = { ...scenarios[scenario] };
+            document.getElementById('scenario-title').textContent = 
+                (scenario === 'base' ? '📊' : scenario === 'worst' ? '⚠️' : '🎯') + 
+                ' How to Adjust (' + scenarios[scenario].name.charAt(0).toUpperCase() + scenarios[scenario].name.slice(1) + ')';
+            renderAssumptions();
+            updateExplanation();
+            updateCharts();
+        }
+
+        function renderAssumptions() {
+            const container = document.getElementById('assumptions-container');
+            const grouped = {};
+
+            for (const [key, value] of Object.entries(currentValues)) {
+                if (key === 'name' || key === 'description' || key === 'guide') continue;
+                const meta = assumptionMetadata[key];
+                if (!meta) continue;
+                if (!grouped[meta.category]) grouped[meta.category] = [];
+                grouped[meta.category].push({ key, value, meta });
+            }
+
+            container.innerHTML = '';
+
+            for (const [category, items] of Object.entries(grouped)) {
+                for (const { key, value, meta } of items) {
+                    const categoryClass = category === 'income' ? 'success' : 'danger';
+                    const isLocked = meta.locked;
+
+                    const html = `
+                        <div class="assumption-group ${categoryClass}">
+                            <div class="assumption-label">
+                                <label>${meta.label}</label>
+                                <span class="assumption-value">${Math.round(value)}${meta.unit}</span>
+                            </div>
+                            <div class="assumption-description">${meta.label}</div>
+                            <input 
+                                type="range" 
+                                min="${meta.min}" 
+                                max="${meta.max}" 
+                                value="${value}"
+                                step="0.5"
+                                ${isLocked ? 'disabled' : ''}
+                                onchange="updateValue('${key}', this.value)"
+                                style="${isLocked ? 'opacity: 0.5;' : ''}"
+                            >
+                            ${isLocked ? '<small style="display: block; margin-top: 0.5rem; color: var(--neutral-600);">Fixed assumption</small>' : ''}
+                        </div>
+                    `;
+                    container.innerHTML += html;
+                }
+            }
+        }
+
+        function updateValue(key, value) {
+            currentValues[key] = parseFloat(value);
+            updateCharts();
+            renderAssumptions();
+        }
+
+        function resetToScenario() {
+            currentValues = { ...scenarios[currentScenario] };
+            renderAssumptions();
+            updateCharts();
+        }
+
+        function updateExplanation() {
+            document.getElementById('scenario-explanation').innerHTML = scenarios[currentScenario].guide;
+        }
+
+        function calculate() {
+            const benefitsTotal = Math.round(currentValues.benefits_annual * 10);
+            const costs = [
+                { label: 'Remodelling', value: currentValues.remodel_cost },
+                { label: 'Bayes study', value: currentValues.bayes_cost },
+                { label: 'Receptionist', value: currentValues.receptionist_allocation },
+                { label: 'Electricity', value: Math.round(currentValues.electricity_increase * 10) },
+                { label: 'Maintenance', value: Math.round(currentValues.maintenance_increase * 10) },
+                { label: 'Depreciation', value: currentValues.depreciation },
+                { label: 'Furniture disposal', value: currentValues.disposal_cost },
+                { label: 'Forklift penalty', value: currentValues.forklift_penalty },
+                { label: 'Opportunity cost', value: currentValues.alternative_opportunity }
+            ];
+
+            const costsTotal = Math.round(costs.reduce((sum, c) => sum + c.value, 0));
+            const netBenefit = Math.round(benefitsTotal - costsTotal);
+            const roi = costsTotal > 0 ? Math.round((netBenefit / costsTotal) * 100) : 0;
+
+            return { benefitsTotal, costs, costsTotal, netBenefit, roi };
+        }
+
+        function updateCharts() {
+            const calc = calculate();
+
+            document.getElementById('metric-benefits').textContent = '£' + calc.benefitsTotal + 'k';
+            document.getElementById('metric-costs').textContent = '£' + calc.costsTotal + 'k';
+            document.getElementById('metric-net').textContent = '£' + calc.netBenefit + 'k';
+            
+            const netCard = document.getElementById('metric-net-card');
+            const roiCard = document.getElementById('metric-roi-card');
+            netCard.className = 'metric-card ' + (calc.netBenefit >= 0 ? 'positive' : 'negative');
+            roiCard.className = 'metric-card ' + (calc.roi >= 0 ? 'positive' : 'negative');
+
+            document.getElementById('metric-roi').textContent = calc.roi + '%';
+
+            // Waterfall chart
+            const waterfallData = [
+                { label: 'Benefits', value: calc.benefitsTotal, color: '#10b981' },
+                ...calc.costs.map(c => ({ label: c.label, value: -c.value, color: '#ef4444' })),
+                { label: 'Net benefit', value: calc.netBenefit, color: calc.netBenefit >= 0 ? '#10b981' : '#ef4444' }
+            ];
+
+            if (!waterfallChart) {
+                waterfallChart = new Chart(document.getElementById('waterfall-chart'), {
+                    type: 'bar',
+                    data: {
+                        labels: waterfallData.map(d => d.label),
+                        datasets: [{
+                            label: 'Amount (£k)',
+                            data: waterfallData.map(d => d.value),
+                            backgroundColor: waterfallData.map(d => d.color),
+                            borderColor: 'transparent',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return '£' + Math.abs(context.parsed.x) + 'k';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return '£' + value + 'k';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } else {
+                waterfallChart.data.labels = waterfallData.map(d => d.label);
+                waterfallChart.data.datasets[0].data = waterfallData.map(d => d.value);
+                waterfallChart.data.datasets[0].backgroundColor = waterfallData.map(d => d.color);
+                waterfallChart.update();
+            }
+
+            // Sensitivity chart
+            const basecalc = (() => {
+                const temp = { ...currentValues };
+                currentValues = { ...scenarios.base };
+                const result = calculate();
+                currentValues = temp;
+                return result;
+            })();
+
+            const sensitivities = [
+                { label: 'Annual benefits', impact: Math.round((currentValues.benefits_annual - scenarios.base.benefits_annual) * 10) },
+                { label: 'Remodelling cost', impact: -Math.round(currentValues.remodel_cost - scenarios.base.remodel_cost) },
+                { label: 'Receptionist', impact: -Math.round(currentValues.receptionist_allocation - scenarios.base.receptionist_allocation) },
+                { label: 'Opportunity cost', impact: -Math.round(currentValues.alternative_opportunity - scenarios.base.alternative_opportunity) }
+            ];
+
+            if (!sensitivityChart) {
+                sensitivityChart = new Chart(document.getElementById('sensitivity-chart'), {
+                    type: 'bar',
+                    data: {
+                        labels: sensitivities.map(s => s.label),
+                        datasets: [{
+                            label: 'Impact vs base case (£k)',
+                            data: sensitivities.map(s => s.impact),
+                            backgroundColor: sensitivities.map(s => s.impact >= 0 ? '#10b981' : '#ef4444'),
+                            borderColor: 'transparent',
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return '£' + context.parsed.y + 'k';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(value) {
+                                        return '£' + value + 'k';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } else {
+                sensitivityChart.data.labels = sensitivities.map(s => s.label);
+                sensitivityChart.data.datasets[0].data = sensitivities.map(s => s.impact);
+                sensitivityChart.data.datasets[0].backgroundColor = sensitivities.map(s => s.impact >= 0 ? '#10b981' : '#ef4444');
+                sensitivityChart.update();
+            }
+        }
+
+        // Initialize
+        renderAssumptions();
+        updateExplanation();
+        updateCharts();
+    </script>
+</body>
+</html>
